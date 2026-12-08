@@ -3,8 +3,8 @@
 Full-stack Library Management System built with *NestJS, Prisma, PostgreSQL (Neon), and React (Vite)*.
 
 ## Live URLs
-- *Frontend (Client):* https://your-frontend-url.vercel.app
-- *Backend (API):* https://your-backend-url.onrender.com
+- *Frontend (Client):* https://library-management-system-9spt.vercel.app
+- *Backend (API):* https://://library-management-api-ouvy.onrender.com
 
 ## Features
 - *Authentication & RBAC:* JWT login/registration with PATRON and ADMIN roles.
