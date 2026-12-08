@@ -15,4 +15,23 @@ Full-stack Library Management System built with *NestJS, Prisma, PostgreSQL (Neo
 - *Advanced Feature — Book Reviews & Star Ratings:* Patrons rate books (1–5 stars) and post reviews with live average ratings.
 
 ## Demo Accounts
-- *Admin:* admin@library.com / password123- *Patron:* patron@library.com / password123
+- *Admin:* admin@library.com / password123- *Patron:* patron@library.com / ## Tech Stack
+- **Frontend:** React, Vite, JavaScript/TypeScript, CSS
+- **Backend:** NestJS, TypeScript, JWT Authentication, Passport
+- **Database & ORM:** PostgreSQL (Neon), Prisma ORM
+- **Testing & Deployment:** Jest (Unit & E2E), Vercel (Frontend), Render (Backend)
+
+## Local Setup Instructions
+
+### 1. Clone the Repository
+```bash
+git clone [https://github.com/Lilydebugs/library-management-system.git](https://github.com/Lilydebugs/library-management-system.git)
+cd library-management-systemcd api
+npm install
+# Create a .env file with DATABASE_URL and JWT_SECRET
+npx prisma db push
+npx prisma db seed
+npm run start:devcd client
+npm install
+# Create a .env file with VITE_API_URL=http://localhost:3000
+npm run dev
