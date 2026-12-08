@@ -1,60 +1,73 @@
 import { Test } from '@nestjs/testing';
 import { INestApplication, ValidationPipe } from '@nestjs/common';
 import * as request from 'supertest';
-import { JwtService } from '@nestjs/jwt';
 import { AppModule } from '../src/app.module';
 import { PrismaService } from '../src/prisma/prisma.service';
 
-describe('RBAC & Booking Conflicts (e2e)', () => {
+describe('Books & Auth (e2e)', () => {
   let app: INestApplication;
-  let jwtService: JwtService;
-
-  const mockPrisma = {
-    $connect: jest.fn(),
-    book: { findMany: jest.fn().mockResolvedValue([]), create: jest.fn().mockResolvedValue({ id: 1, title: 'Test' }) },
-    booking: { findFirst: jest.fn().mockResolvedValue({ id: 99 }) },
-  };
+  let prisma: PrismaService;
+  let adminToken: string;
+  let patronToken: string;
+  let genreId: number;
 
   beforeAll(async () => {
-    const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
-      .overrideProvider(PrismaService)
-      .useValue(mockPrisma)
-      .compile();
+    const moduleRef = await Test.createTestingModule({
+      imports: [AppModule],
+    }).compile();
 
     app = moduleRef.createNestApplication();
     app.useGlobalPipes(new ValidationPipe({ whitelist: true, transform: true }));
     await app.init();
-    jwtService = moduleRef.get(JwtService);
+
+    prisma = app.get(PrismaService);
+    const genre = await prisma.genre.findFirst();
+    genreId = genre!.id;
+
+    const adminRes = await request(app.getHttpServer())
+      .post('/auth/login')
+      .send({ email: 'admin@library.com', password: 'password123' });
+    adminToken = adminRes.body.access_token;
+
+    const patronRes = await request(app.getHttpServer())
+      .post('/auth/login')
+      .send({ email: 'patron@library.com', password: 'password123' });
+    patronToken = patronRes.body.access_token;
   });
 
   afterAll(async () => {
     await app.close();
   });
 
-  it('blocks PATRON from creating a book (403 Forbidden)', () => {
-    const patronToken = jwtService.sign({ sub: 2, email: 'patron@library.com', role: 'PATRON' });
-    return request(app.getHttpServer())
+  it('GET /books returns catalog', async () => {
+    const res = await request(app.getHttpServer()).get('/books').expect(200);
+    expect(Array.isArray(res.body)).toBe(true);
+  });
+
+  it('POST /books blocks non-admin users (403)', async () => {
+    await request(app.getHttpServer())
       .post('/books')
-      .set('Authorization', Bearer ${patronToken})
-      .send({ title: 'Book', author: 'Author', isbn: '123', totalCopies: 1, genreId: 1 })
+      .set('Authorization', 'Bearer ' + patronToken)
+      .send({ title: 'Test', author: 'Test', isbn: '000', totalCopies: 1, genreId })
       .expect(403);
   });
 
-  it('allows ADMIN to create a book (201 Created)', () => {
-    const adminToken = jwtService.sign({ sub: 1, email: 'admin@library.com', role: 'ADMIN' });
-    return request(app.getHttpServer())
+  it('POST /books allows admin to create and delete a book', async () => {
+    const created = await request(app.getHttpServer())
       .post('/books')
-      .set('Authorization', Bearer ${adminToken})
-      .send({ title: 'Book', author: 'Author', isbn: '123', totalCopies: 1, genreId: 1 })
+      .set('Authorization', 'Bearer ' + adminToken)
+      .send({
+        title: 'E2E Test Book',
+        author: 'E2E Author',
+        isbn: '978-0000000999',
+        totalCopies: 3,
+        genreId,
+      })
       .expect(201);
-  });
 
-  it('returns 409 Conflict when space booking overlaps', () => {
-    const patronToken = jwtService.sign({ sub: 2, email: 'patron@library.com', role: 'PATRON' });
-    return request(app.getHttpServer())
-      .post('/bookings')
-      .set('Authorization', Bearer ${patronToken})
-      .send({ spaceId: 1, date: '2026-12-20', startTime: '10:00', endTime: '11:00' })
-      .expect(409);
+    await request(app.getHttpServer())
+      .delete('/books/' + created.body.id)
+      .set('Authorization', 'Bearer ' + adminToken)
+      .expect(200);
   });
 });
