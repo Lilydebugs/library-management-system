@@ -1,0 +1,18 @@
+# Library Management System (Capstone)
+
+Full-stack Library Management System built with *NestJS, Prisma, PostgreSQL (Neon), and React (Vite)*.
+
+## Live URLs
+- *Frontend (Client):* https://your-frontend-url.vercel.app
+- *Backend (API):* https://your-backend-url.onrender.com
+
+## Features
+- *Authentication & RBAC:* JWT login/registration with PATRON and ADMIN roles.
+- *Catalog Browsing & Search:* Filter books by title, author, or genre; view copy availability.
+- *Reading List:* Save and manage personal reading lists.
+- *Borrow Request Tracking:* Patrons request books; admins approve/return with automatic overdue fine calculation.
+- *Space Booking:* Book study rooms with backend time-slot overlap conflict detection.
+- *Advanced Feature — Book Reviews & Star Ratings:* Patrons rate books (1–5 stars) and post reviews with live average ratings.
+
+## Demo Accounts
+- *Admin:* admin@library.com / password123- *Patron:* patron@library.com / password123

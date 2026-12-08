@@ -1,0 +1,98 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  PATRON
+  ADMIN
+}
+
+enum BorrowStatus {
+  REQUESTED
+  APPROVED
+  REJECTED
+  RETURNED
+}
+
+model User {
+  id             Int             @id @default(autoincrement())
+  email          String          @unique
+  password       String
+  name           String
+  role           Role            @default(PATRON)
+  createdAt      DateTime        @default(now())
+  borrowRequests BorrowRequest[]
+  bookings       Booking[]
+  reviews        Review[]
+}
+
+model Genre {
+  id    Int    @id @default(autoincrement())
+  name  String @unique
+  books Book[]
+}
+
+model Book {
+  id              Int             @id @default(autoincrement())
+  title           String
+  author          String
+  isbn            String          @unique
+  description     String          @default("")
+  availableCopies Int             @default(1)
+  totalCopies     Int             @default(1)
+  genreId         Int
+  genre           Genre           @relation(fields: [genreId], references: [id])
+  borrowRequests  BorrowRequest[]
+  reviews         Review[]
+}
+
+model BorrowRequest {
+  id         Int          @id @default(autoincrement())
+  userId     Int
+  bookId     Int
+  status     BorrowStatus @default(REQUESTED)
+  borrowedAt DateTime     @default(now())
+  dueDate    DateTime?
+  returnedAt DateTime?
+  fineAmount Float        @default(0)
+  user       User         @relation(fields: [userId], references: [id])
+  book       Book         @relation(fields: [bookId], references: [id])
+}
+
+model Space {
+  id          Int       @id @default(autoincrement())
+  name        String    @unique
+  capacity    Int
+  description String    @default("")
+  bookings    Booking[]
+}
+
+model Booking {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  spaceId   Int
+  date      String
+  startTime String
+  endTime   String
+  status    String   @default("CONFIRMED")
+  user      User     @relation(fields: [userId], references: [id])
+  space     Space    @relation(fields: [spaceId], references: [id])
+}
+
+model Review {
+  id        Int      @id @default(autoincrement())
+  rating    Int
+  comment   String
+  createdAt DateTime @default(now())
+  userId    Int
+  bookId    Int
+  user      User     @relation(fields: [userId], references: [id])
+  book      Book     @relation(fields: [bookId], references: [id])
+
+  @@unique([userId, bookId])
+}
